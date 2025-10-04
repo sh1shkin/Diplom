@@ -1,0 +1,47 @@
+services:
+  web:
+    build:
+      context: ./CRM_SYSTEM # Контекст сборки — директория с Dockerfile
+      dockerfile: Dockerfile
+    command: python manage.py runserver 0.0.0.0:8000 # Команда запуска (для dev)
+    volumes:
+      - ./CRM_SYSTEM:/app # Монтирует локальные файлы в контейнер (hot-reload + фиксит копирование)
+    ports:
+      - "8000:8000" # Порт для Django
+    environment:
+      - DEBUG=1 # Режим отладки
+    depends_on:
+      - db # Ждёт запуска БД
+    env_file:
+      - .env # Переменные окружения из .env
+    restart: unless-stopped # Автоперезапуск при сбоях
+  db:
+    image: postgres:15
+    volumes:
+      - postgres_data:/var/lib/postgresql/data # Данные БД (удалится с -v)
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432" # Доступ извне
+    env_file:
+      - .env
+    restart: unless-stopped
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${EMAIL_USER}
+      PGADMIN_DEFAULT_PASSWORD: ${PASSWORD_USER}
+    ports:
+      - "5050:80" # pgAdmin на localhost:5050
+    depends_on:
+      - db
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin # Настройки (удалится с -v)
+    restart: unless-stopped
+
+volumes:
+  postgres_data: # Локальный volume для БД
+  pgadmin_data: # Для pgAdmin
